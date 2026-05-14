@@ -1,0 +1,51 @@
+# hevy-mcp
+
+An MCP server that exposes the [Hevy](https://hevy.com) workout tracking API to Claude. Built with [FastMCP](https://github.com/jlowin/fastmcp).
+
+Requires a [Hevy Pro](https://hevy.com/settings?developer) account to get an API key.
+
+## Setup
+
+```bash
+uv sync
+cp .env.example .env
+# edit .env and add your HEVY_API_KEY
+```
+
+## Usage
+
+```bash
+uv run hevy-mcp
+```
+
+## Claude Desktop
+
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+
+```json
+{
+  "mcpServers": {
+    "hevy": {
+      "command": "uv",
+      "args": ["run", "--project", "/absolute/path/to/hevy-mcp", "hevy-mcp"],
+      "env": {
+        "HEVY_API_KEY": "your-api-key-here"
+      }
+    }
+  }
+}
+```
+
+## Tools
+
+22 tools covering the full Hevy API:
+
+| Resource | Tools |
+| --- | --- |
+| Workouts | list, count, get, events, create, update |
+| Routines | list, get, create, update |
+| Exercise Templates | list, get, create |
+| Routine Folders | list, get, create |
+| Exercise History | get |
+| Body Measurements | list, get, create, update |
+| Users | get info |

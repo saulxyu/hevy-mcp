@@ -1,0 +1,409 @@
+from typing import Literal
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from fastmcp import FastMCP
+
+import client as hevy
+from models import RoutineExercise, WorkoutExercise
+
+mcp = FastMCP("Hevy")
+
+
+# === Workouts ===
+
+
+@mcp.tool()
+def list_workouts(page: int = 1, page_size: int = 5) -> dict:
+    """Get a paginated list of workouts."""
+    return hevy.get("/v1/workouts", page=page, pageSize=page_size)
+
+
+@mcp.tool()
+def get_workout_count() -> dict:
+    """Get the total number of workouts on the account."""
+    return hevy.get("/v1/workouts/count")
+
+
+@mcp.tool()
+def get_workout(workout_id: str) -> dict:
+    """Get a single workout's complete details by ID."""
+    return hevy.get(f"/v1/workouts/{workout_id}")
+
+
+@mcp.tool()
+def get_workout_events(
+    since: str,
+    page: int = 1,
+    page_size: int = 5,
+) -> dict:
+    """Get paginated workout events (updates or deletes) since a given ISO 8601 timestamp.
+
+    Useful for syncing a local cache without fetching all workouts. Events are newest-first.
+    """
+    return hevy.get("/v1/workouts/events", page=page, pageSize=page_size, since=since)
+
+
+@mcp.tool()
+def create_workout(
+    title: str,
+    start_time: str,
+    end_time: str,
+    exercises: list[WorkoutExercise] | None = None,
+    description: str | None = None,
+    is_private: bool = False,
+) -> dict:
+    """Create a new workout.
+
+    start_time / end_time: ISO 8601 timestamps, e.g. '2024-08-14T12:00:00Z'.
+    """
+    return hevy.post(
+        "/v1/workouts",
+        {
+            "workout": {
+                "title": title,
+                "description": description,
+                "start_time": start_time,
+                "end_time": end_time,
+                "is_private": is_private,
+                "exercises": [e.model_dump() for e in (exercises or [])],
+            }
+        },
+    )
+
+
+@mcp.tool()
+def update_workout(
+    workout_id: str,
+    title: str,
+    start_time: str,
+    end_time: str,
+    exercises: list[WorkoutExercise] | None = None,
+    description: str | None = None,
+    is_private: bool = False,
+) -> dict:
+    """Update an existing workout. All fields are overwritten."""
+    return hevy.put(
+        f"/v1/workouts/{workout_id}",
+        {
+            "workout": {
+                "title": title,
+                "description": description,
+                "start_time": start_time,
+                "end_time": end_time,
+                "is_private": is_private,
+                "exercises": [e.model_dump() for e in (exercises or [])],
+            }
+        },
+    )
+
+
+# === Users ===
+
+
+@mcp.tool()
+def get_user_info() -> dict:
+    """Get the authenticated user's info (id, name, profile URL)."""
+    return hevy.get("/v1/user/info")
+
+
+# === Routines ===
+
+
+@mcp.tool()
+def list_routines(page: int = 1, page_size: int = 5) -> dict:
+    """Get a paginated list of routines."""
+    return hevy.get("/v1/routines", page=page, pageSize=page_size)
+
+
+@mcp.tool()
+def get_routine(routine_id: str) -> dict:
+    """Get a routine by its ID."""
+    return hevy.get(f"/v1/routines/{routine_id}")
+
+
+@mcp.tool()
+def create_routine(
+    title: str,
+    exercises: list[RoutineExercise] | None = None,
+    folder_id: float | None = None,
+    notes: str | None = None,
+) -> dict:
+    """Create a new routine.
+
+    Pass folder_id=null to place it in the default 'My Routines' folder.
+    """
+    return hevy.post(
+        "/v1/routines",
+        {
+            "routine": {
+                "title": title,
+                "folder_id": folder_id,
+                "notes": notes,
+                "exercises": [e.model_dump() for e in (exercises or [])],
+            }
+        },
+    )
+
+
+@mcp.tool()
+def update_routine(
+    routine_id: str,
+    title: str,
+    exercises: list[RoutineExercise] | None = None,
+    notes: str | None = None,
+) -> dict:
+    """Update an existing routine. All exercises are overwritten."""
+    return hevy.put(
+        f"/v1/routines/{routine_id}",
+        {
+            "routine": {
+                "title": title,
+                "notes": notes,
+                "exercises": [e.model_dump() for e in (exercises or [])],
+            }
+        },
+    )
+
+
+# === Exercise Templates ===
+
+
+@mcp.tool()
+def list_exercise_templates(page: int = 1, page_size: int = 5) -> dict:
+    """Get a paginated list of exercise templates available on the account."""
+    return hevy.get("/v1/exercise_templates", page=page, pageSize=page_size)
+
+
+@mcp.tool()
+def get_exercise_template(exercise_template_id: str) -> dict:
+    """Get a single exercise template by ID."""
+    return hevy.get(f"/v1/exercise_templates/{exercise_template_id}")
+
+
+@mcp.tool()
+def create_exercise_template(
+    title: str,
+    exercise_type: Literal[
+        "weight_reps",
+        "reps_only",
+        "bodyweight_reps",
+        "bodyweight_assisted_reps",
+        "duration",
+        "weight_duration",
+        "distance_duration",
+        "short_distance_weight",
+    ],
+    primary_muscle_group: Literal[
+        "abdominals",
+        "shoulders",
+        "biceps",
+        "triceps",
+        "forearms",
+        "quadriceps",
+        "hamstrings",
+        "calves",
+        "glutes",
+        "abductors",
+        "adductors",
+        "lats",
+        "upper_back",
+        "traps",
+        "lower_back",
+        "chest",
+        "cardio",
+        "neck",
+        "full_body",
+        "other",
+    ],
+    equipment_category: Literal[
+        "none",
+        "barbell",
+        "dumbbell",
+        "kettlebell",
+        "machine",
+        "plate",
+        "resistance_band",
+        "suspension",
+        "other",
+    ],
+    other_muscles: list[str] | None = None,
+) -> dict:
+    """Create a new custom exercise template."""
+    return hevy.post(
+        "/v1/exercise_templates",
+        {
+            "exercise": {
+                "title": title,
+                "exercise_type": exercise_type,
+                "muscle_group": primary_muscle_group,
+                "equipment_category": equipment_category,
+                "other_muscles": other_muscles or [],
+            }
+        },
+    )
+
+
+# === Routine Folders ===
+
+
+@mcp.tool()
+def list_routine_folders(page: int = 1, page_size: int = 5) -> dict:
+    """Get a paginated list of routine folders."""
+    return hevy.get("/v1/routine_folders", page=page, pageSize=page_size)
+
+
+@mcp.tool()
+def get_routine_folder(folder_id: str) -> dict:
+    """Get a single routine folder by ID."""
+    return hevy.get(f"/v1/routine_folders/{folder_id}")
+
+
+@mcp.tool()
+def create_routine_folder(title: str) -> dict:
+    """Create a new routine folder at index 0; existing folders shift up."""
+    return hevy.post("/v1/routine_folders", {"routine_folder": {"title": title}})
+
+
+# === Exercise History ===
+
+
+@mcp.tool()
+def get_exercise_history(
+    exercise_template_id: str,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> dict:
+    """Get exercise history for a specific exercise template.
+
+    start_date / end_date: ISO 8601 date strings, e.g. '2024-01-01'.
+    """
+    return hevy.get(
+        f"/v1/exercise_history/{exercise_template_id}",
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+
+# === Body Measurements ===
+
+
+@mcp.tool()
+def list_body_measurements(page: int = 1, page_size: int = 5) -> dict:
+    """Get a paginated list of body measurements."""
+    return hevy.get("/v1/body_measurements", page=page, pageSize=page_size)
+
+
+@mcp.tool()
+def get_body_measurement(date: str) -> dict:
+    """Get a single body measurement by date (YYYY-MM-DD)."""
+    return hevy.get(f"/v1/body_measurements/{date}")
+
+
+@mcp.tool()
+def create_body_measurement(
+    date: str,
+    weight_kg: float | None = None,
+    lean_mass_kg: float | None = None,
+    fat_percent: float | None = None,
+    neck_cm: float | None = None,
+    shoulder_cm: float | None = None,
+    chest_cm: float | None = None,
+    left_bicep_cm: float | None = None,
+    right_bicep_cm: float | None = None,
+    left_forearm_cm: float | None = None,
+    right_forearm_cm: float | None = None,
+    abdomen: float | None = None,
+    waist: float | None = None,
+    hips: float | None = None,
+    left_thigh: float | None = None,
+    right_thigh: float | None = None,
+    left_calf: float | None = None,
+    right_calf: float | None = None,
+) -> dict:
+    """Create a body measurement entry. Returns 409 if an entry already exists for that date.
+
+    date: YYYY-MM-DD format, e.g. '2024-08-14'.
+    """
+    return hevy.post(
+        "/v1/body_measurements",
+        {
+            "date": date,
+            "weight_kg": weight_kg,
+            "lean_mass_kg": lean_mass_kg,
+            "fat_percent": fat_percent,
+            "neck_cm": neck_cm,
+            "shoulder_cm": shoulder_cm,
+            "chest_cm": chest_cm,
+            "left_bicep_cm": left_bicep_cm,
+            "right_bicep_cm": right_bicep_cm,
+            "left_forearm_cm": left_forearm_cm,
+            "right_forearm_cm": right_forearm_cm,
+            "abdomen": abdomen,
+            "waist": waist,
+            "hips": hips,
+            "left_thigh": left_thigh,
+            "right_thigh": right_thigh,
+            "left_calf": left_calf,
+            "right_calf": right_calf,
+        },
+    )
+
+
+@mcp.tool()
+def update_body_measurement(
+    date: str,
+    weight_kg: float | None = None,
+    lean_mass_kg: float | None = None,
+    fat_percent: float | None = None,
+    neck_cm: float | None = None,
+    shoulder_cm: float | None = None,
+    chest_cm: float | None = None,
+    left_bicep_cm: float | None = None,
+    right_bicep_cm: float | None = None,
+    left_forearm_cm: float | None = None,
+    right_forearm_cm: float | None = None,
+    abdomen: float | None = None,
+    waist: float | None = None,
+    hips: float | None = None,
+    left_thigh: float | None = None,
+    right_thigh: float | None = None,
+    left_calf: float | None = None,
+    right_calf: float | None = None,
+) -> dict:
+    """Update an existing body measurement. All fields are overwritten; omitted fields become null.
+
+    date: YYYY-MM-DD format, e.g. '2024-08-14'.
+    """
+    return hevy.put(
+        f"/v1/body_measurements/{date}",
+        {
+            "weight_kg": weight_kg,
+            "lean_mass_kg": lean_mass_kg,
+            "fat_percent": fat_percent,
+            "neck_cm": neck_cm,
+            "shoulder_cm": shoulder_cm,
+            "chest_cm": chest_cm,
+            "left_bicep_cm": left_bicep_cm,
+            "right_bicep_cm": right_bicep_cm,
+            "left_forearm_cm": left_forearm_cm,
+            "right_forearm_cm": right_forearm_cm,
+            "abdomen": abdomen,
+            "waist": waist,
+            "hips": hips,
+            "left_thigh": left_thigh,
+            "right_thigh": right_thigh,
+            "left_calf": left_calf,
+            "right_calf": right_calf,
+        },
+    )
+
+
+def main():
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()

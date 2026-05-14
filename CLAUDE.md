@@ -1,0 +1,76 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Python MCP server that wraps the [Hevy workout tracking API](https://api.hevyapp.com/docs/) using the [FastMCP](https://github.com/jlowin/fastmcp) framework. It runs over stdio for use with Claude Desktop.
+
+## Setup
+
+```bash
+uv sync
+cp .env.example .env   # add your HEVY_API_KEY
+```
+
+Get an API key from <https://hevy.com/settings?developer> (requires Hevy Pro).
+
+## Running
+
+```bash
+# Run directly
+uv run python server.py
+
+# Or via the installed script
+uv run hevy-mcp
+```
+
+## Claude Desktop config
+
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+
+```json
+{
+  "mcpServers": {
+    "hevy": {
+      "command": "uv",
+      "args": ["run", "--project", "/absolute/path/to/hevy-mcp", "hevy-mcp"],
+      "env": {
+        "HEVY_API_KEY": "your-api-key-here"
+      }
+    }
+  }
+}
+```
+
+## Architecture
+
+```
+server.py    — FastMCP app; all 22 tool definitions (one per API endpoint)
+client.py    — Thin httpx wrapper; reads HEVY_API_KEY from env at call time
+models.py    — Pydantic models for nested request bodies (sets/exercises)
+```
+
+**`client.py`** exposes three functions (`get`, `post`, `put`) that open a fresh `httpx.Client` per call. The `api-key` header is injected from `HEVY_API_KEY`.
+
+**`models.py`** defines `WorkoutSet`, `WorkoutExercise`, `RoutineSet`, `RoutineExercise`, and `RepRange`. FastMCP uses these Pydantic models to generate proper JSON schemas for tools that accept nested exercise/set arrays.
+
+**`server.py`** registers tools grouped by resource:
+
+- **Workouts** (6): list, count, get, events, create, update
+- **Routines** (4): list, get, create, update
+- **Exercise Templates** (3): list, get, create
+- **Routine Folders** (3): list, get, create
+- **Exercise History** (1): get
+- **Body Measurements** (4): list, get, create, update
+- **Users** (1): get info
+
+## Key API details
+
+- Authentication: `api-key` request header (UUID)
+- Base URL: `https://api.hevyapp.com`
+- All paginated endpoints use `page` (1-based) and `pageSize` query params
+- Workout/routine bodies wrap their payload under a `"workout"` / `"routine"` key; body measurements POST/PUT directly without a wrapper key
+- `PUT /v1/body_measurements/{date}` overwrites all fields — omitted fields become null
+- `POST /v1/body_measurements` returns 409 if an entry already exists for that date
+- Set `rpe` values are constrained to: 6, 7, 7.5, 8, 8.5, 9, 9.5, 10
