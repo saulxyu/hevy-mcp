@@ -49,3 +49,18 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 | Exercise History | get |
 | Body Measurements | list, get, create, update |
 | Users | get info |
+
+## Development
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+```
+
+To auto-fix:
+
+```bash
+uv run ruff check --fix .
+uv run ruff format .
+```

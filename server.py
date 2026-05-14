@@ -1,13 +1,11 @@
 from typing import Literal
 
+import client as hevy
 from dotenv import load_dotenv
+from fastmcp import FastMCP
+from models import RoutineExercise, WorkoutExercise
 
 load_dotenv()
-
-from fastmcp import FastMCP
-
-import client as hevy
-from models import RoutineExercise, WorkoutExercise
 
 mcp = FastMCP("Hevy")
 

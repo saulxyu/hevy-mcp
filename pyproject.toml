@@ -17,3 +17,6 @@ hevy-mcp = "server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["."]
+
+[dependency-groups]
+dev = ["ruff", "pytest"]
