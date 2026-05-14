@@ -11,7 +11,9 @@ def _get_client() -> httpx.Client:
         key = os.environ.get("HEVY_API_KEY")
         if not key:
             raise RuntimeError("HEVY_API_KEY environment variable is not set")
-        _client = httpx.Client(base_url=BASE_URL, headers={"api-key": key}, timeout=30.0)
+        _client = httpx.Client(
+            base_url=BASE_URL, headers={"api-key": key}, timeout=30.0
+        )
     return _client
 
 
