@@ -45,7 +45,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 ## Architecture
 
-```
+```text
 server.py    — FastMCP app; all 22 tool definitions (one per API endpoint)
 client.py    — Thin httpx wrapper; reads HEVY_API_KEY from env at call time
 models.py    — Pydantic models for nested request bodies (sets/exercises)
