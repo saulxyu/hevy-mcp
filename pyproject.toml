@@ -18,5 +18,8 @@ hevy-mcp = "server:main"
 [tool.hatch.build.targets.wheel]
 packages = ["."]
 
+[tool.uv]
+exclude-newer = "7 days"
+
 [dependency-groups]
 dev = ["ruff", "pytest"]
