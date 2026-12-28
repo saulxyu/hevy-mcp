@@ -150,6 +150,108 @@ def get_routine(routine_id: str) -> dict:
     return hevy.get(f"/v1/routines/{routine_id}")
 
 
+def _unwrap_routine(response: dict) -> dict:
+    """Routine responses nest the object under "routine" (dict or list)."""
+    routine = response.get("routine")
+    if isinstance(routine, list):
+        routine = routine[0] if routine else None
+    return routine if isinstance(routine, dict) else response
+
+
+def _extract_routine_id(response: dict) -> str | None:
+    return _unwrap_routine(response).get("id")
+
+
+def _match_existing_exercises(
+    exercises: list[RoutineExercise], existing_exercises: list[dict]
+) -> list[dict | None]:
+    """Pair exercises with existing ones by template id, duplicates in order."""
+    queues: dict[str, list[dict]] = {}
+    for old in existing_exercises:
+        queues.setdefault(old["exercise_template_id"], []).append(old)
+    matched: list[dict | None] = []
+    for e in exercises:
+        queue = queues.get(e.exercise_template_id)
+        matched.append(queue.pop(0) if queue else None)
+    return matched
+
+
+def _existing_pinned_notes(exercise: dict) -> list[dict]:
+    return [
+        {"content": note["content"]}
+        for note in exercise.get("pinned_notes") or []
+        if note.get("content")
+    ]
+
+
+def _preserve_omitted_fields(
+    exercises: list[RoutineExercise], existing_exercises: list[dict]
+) -> list[dict]:
+    """Dump exercises, keeping existing notes and rep ranges the caller omitted."""
+    matched = (
+        _match_existing_exercises(exercises, existing_exercises)
+        if existing_exercises
+        else [None] * len(exercises)
+    )
+    payloads = []
+    for exercise, old in zip(exercises, matched):
+        payload = exercise.model_dump()
+        if exercise.pinned_notes is None and old is not None:
+            payload["pinned_notes"] = _existing_pinned_notes(old)
+        old_sets = (old or {}).get("sets") or []
+        for i, set_payload in enumerate(payload["sets"]):
+            existing_range = old_sets[i].get("rep_range") if i < len(old_sets) else None
+            if exercise.sets[i].rep_range is None and existing_range:
+                set_payload["rep_range"] = existing_range
+        payloads.append(payload)
+    return payloads
+
+
+def _verify_routine(routine_id: str, sent_exercises: list[dict]) -> list[str]:
+    """Read the routine back; warn about anything sent that did not persist."""
+    try:
+        routine = _unwrap_routine(hevy.get(f"/v1/routines/{routine_id}"))
+    except Exception as exc:
+        return [
+            "Post-write verification could not run (the write itself may have "
+            f"succeeded): {exc}"
+        ]
+    warnings = []
+    got = routine.get("exercises") or []
+    if len(got) != len(sent_exercises):
+        warnings.append(
+            f"Sent {len(sent_exercises)} exercises but the routine now has {len(got)}"
+        )
+    for i, sent in enumerate(sent_exercises[: len(got)]):
+        g = got[i]
+        label = f"exercise {i} ({sent['exercise_template_id']})"
+        if g.get("exercise_template_id") != sent["exercise_template_id"]:
+            warnings.append(
+                f"{label}: routine now has exercise "
+                f"{g.get('exercise_template_id')} at this position"
+            )
+            continue
+        sent_sets = sent["sets"]
+        got_sets = g.get("sets") or []
+        if len(sent_sets) != len(got_sets):
+            warnings.append(
+                f"{label}: sent {len(sent_sets)} sets but {len(got_sets)} were saved"
+            )
+        got_notes = [n.get("content") for n in (g.get("pinned_notes") or [])]
+        for note in sent["pinned_notes"]:
+            if note["content"] not in got_notes:
+                warnings.append(f"{label}: note was not saved: {note['content']!r}")
+        for j, sent_set in enumerate(sent_sets[: len(got_sets)]):
+            sent_range = sent_set["rep_range"]
+            got_range = got_sets[j].get("rep_range") or {}
+            if sent_range and sent_range != got_range:
+                warnings.append(
+                    f"{label} set {j}: rep_range {sent_range} was not saved "
+                    f"(got {got_range or 'none'})"
+                )
+    return warnings
+
+
 @mcp.tool(annotations=CREATE)
 def create_routine(
     title: str,
@@ -160,18 +262,32 @@ def create_routine(
     """Create a new routine.
 
     Pass folder_id=null to place it in the default 'My Routines' folder.
+    Exercise notes are written via pinned_notes; rep_range may be omitted per
+    set. After writing, the routine is read back and a "warnings" key is added
+    to the response if anything sent did not persist.
     """
-    return hevy.post(
+    sent = [e.model_dump() for e in (exercises or [])]
+    result = hevy.post(
         "/v1/routines",
         {
             "routine": {
                 "title": title,
                 "folder_id": folder_id,
                 "notes": notes,
-                "exercises": [e.model_dump() for e in (exercises or [])],
+                "exercises": sent,
             }
         },
     )
+    routine_id = _extract_routine_id(result)
+    if routine_id is None:
+        result["warnings"] = [
+            "Post-write verification skipped: no routine id in the create response"
+        ]
+        return result
+    warnings = _verify_routine(routine_id, sent)
+    if warnings:
+        result["warnings"] = warnings
+    return result
 
 
 @mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
@@ -184,26 +300,39 @@ def update_routine(
 ) -> dict:
     """Update an existing routine. All fields are overwritten.
 
-    Fields that are omitted or null are cleared. folder_id: the folder to move the
-    routine to. Pass null (the default) to place it in the default 'My Routines'
-    folder. To keep the current folder, first call get_routine to read its
-    folder_id and pass it back here.
+    Omitted exercise pinned_notes and set rep_range are preserved from the
+    existing routine (exercises matched by template id, duplicates in order;
+    sets by position). Pass pinned_notes=[] or rep_range={} to clear them.
+    Scalar fields (weight_kg, reps, rest_seconds, ...) keep full-overwrite
+    semantics: omitted or null clears them.
 
-    Note: routine-level notes are write-only — the API accepts them on
-    create/update but never returns them, so existing notes cannot be read back
-    or preserved across updates.
+    folder_id: the folder to move the routine to. Pass null (the default) for
+    the default 'My Routines' folder; to keep the current folder, read it via
+    get_routine and pass it back.
+
+    Routine-level notes are write-only — the API never returns them, so they
+    cannot be preserved across updates.
+
+    After writing, the routine is read back and a "warnings" key is added to
+    the response if anything sent did not persist.
     """
-    return hevy.put(
+    existing = _unwrap_routine(hevy.get(f"/v1/routines/{routine_id}"))
+    sent = _preserve_omitted_fields(exercises or [], existing.get("exercises") or [])
+    result = hevy.put(
         f"/v1/routines/{routine_id}",
         {
             "routine": {
                 "title": title,
                 "folder_id": folder_id,
                 "notes": notes,
-                "exercises": [e.model_dump() for e in (exercises or [])],
+                "exercises": sent,
             }
         },
     )
+    warnings = _verify_routine(routine_id, sent)
+    if warnings:
+        result["warnings"] = warnings
+    return result
 
 
 # === Exercise Templates ===
