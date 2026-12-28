@@ -17,3 +17,6 @@ build/
 
 # uv cache
 .uv/
+
+# VS Code — keep extensions.json, ignore personal settings
+.vscode/settings.json
