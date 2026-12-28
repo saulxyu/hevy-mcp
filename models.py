@@ -1,7 +1,12 @@
 from typing import Literal
+
 from pydantic import BaseModel
 
 SetType = Literal["warmup", "normal", "failure", "dropset"]
+
+
+class ExerciseNoteInput(BaseModel):
+    content: str
 
 
 class WorkoutSet(BaseModel):
@@ -18,6 +23,7 @@ class WorkoutExercise(BaseModel):
     exercise_template_id: str
     superset_id: int | None = None
     notes: str | None = None
+    pinned_notes: list[ExerciseNoteInput] | None = None
     sets: list[WorkoutSet] = []
 
 
@@ -41,4 +47,5 @@ class RoutineExercise(BaseModel):
     superset_id: int | None = None
     rest_seconds: int | None = None
     notes: str | None = None
+    pinned_notes: list[ExerciseNoteInput] | None = None
     sets: list[RoutineSet] = []

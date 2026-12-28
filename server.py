@@ -1,7 +1,8 @@
 from typing import Literal
 
-import client as hevy
 from fastmcp import FastMCP
+
+import client as hevy
 from models import RoutineExercise, WorkoutExercise
 
 mcp = FastMCP("Hevy")
@@ -79,7 +80,12 @@ def update_workout(
     description: str | None = None,
     is_private: bool = False,
 ) -> dict:
-    """Update an existing workout. All fields are overwritten."""
+    """Update an existing workout. All fields are overwritten.
+
+    Fields that are omitted or null are cleared, including nested exercise/set
+    fields. To preserve a field's current value (e.g. description), first call
+    get_workout and pass the value back here.
+    """
     return hevy.put(
         f"/v1/workouts/{workout_id}",
         {
@@ -148,14 +154,26 @@ def update_routine(
     routine_id: str,
     title: str,
     exercises: list[RoutineExercise] | None = None,
+    folder_id: float | None = None,
     notes: str | None = None,
 ) -> dict:
-    """Update an existing routine. All exercises are overwritten."""
+    """Update an existing routine. All fields are overwritten.
+
+    Fields that are omitted or null are cleared. folder_id: the folder to move the
+    routine to. Pass null (the default) to place it in the default 'My Routines'
+    folder. To keep the current folder, first call get_routine to read its
+    folder_id and pass it back here.
+
+    Note: routine-level notes are write-only — the API accepts them on
+    create/update but never returns them, so existing notes cannot be read back
+    or preserved across updates.
+    """
     return hevy.put(
         f"/v1/routines/{routine_id}",
         {
             "routine": {
                 "title": title,
+                "folder_id": folder_id,
                 "notes": notes,
                 "exercises": [e.model_dump() for e in (exercises or [])],
             }
