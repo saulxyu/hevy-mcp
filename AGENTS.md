@@ -46,12 +46,12 @@ Add to your MCP client's configuration. For Claude Desktop on macOS, the file is
 ## Architecture
 
 ```text
-server.py    — FastMCP app; all 22 tool definitions (one per API endpoint)
+server.py    — FastMCP app; all 26 tool definitions (one per API endpoint)
 client.py    — Thin httpx wrapper; reads HEVY_API_KEY from env at call time
 models.py    — Pydantic models for nested request bodies (sets/exercises)
 ```
 
-**`client.py`** exposes three functions (`get`, `post`, `put`) that open a fresh `httpx.Client` per call. The `api-key` header is injected from `HEVY_API_KEY`.
+**`client.py`** exposes four functions (`get`, `post`, `put`, `delete`) that open a fresh `httpx.Client` per call. The `api-key` header is injected from `HEVY_API_KEY`.
 
 **`models.py`** defines `WorkoutSet`, `WorkoutExercise`, `RoutineSet`, `RoutineExercise`, and `RepRange`. FastMCP uses these Pydantic models to generate proper JSON schemas for tools that accept nested exercise/set arrays.
 
@@ -62,6 +62,7 @@ models.py    — Pydantic models for nested request bodies (sets/exercises)
 - **Exercise Templates** (3): list, get, create
 - **Routine Folders** (3): list, get, create
 - **Exercise History** (1): get
+- **Pinned Notes** (4): list, create, update, delete
 - **Body Measurements** (4): list, get, create, update
 - **Users** (1): get info
 

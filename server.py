@@ -282,6 +282,56 @@ def get_exercise_history(
     )
 
 
+# === Pinned Notes ===
+
+
+@mcp.tool()
+def list_pinned_notes(
+    page: int = 1,
+    page_size: int = 100,
+    exercise_template_id: str | None = None,
+) -> dict:
+    """Get a paginated list of notes pinned to exercise templates, oldest first.
+
+    exercise_template_id: optionally filter to notes on a single exercise template.
+    """
+    return hevy.get(
+        "/v1/pinned_notes",
+        page=page,
+        pageSize=page_size,
+        exercise_template_id=exercise_template_id,
+    )
+
+
+@mcp.tool()
+def create_pinned_note(exercise_template_id: str, content: str) -> dict:
+    """Pin a note to an exercise template. Hevy shows it on that exercise in workouts, routines and the exercise details."""
+    return hevy.post(
+        "/v1/pinned_notes",
+        {
+            "pinned_note": {
+                "exercise_template_id": exercise_template_id,
+                "content": content,
+            }
+        },
+    )
+
+
+@mcp.tool()
+def update_pinned_note(note_id: str, content: str) -> dict:
+    """Update the content of a pinned note."""
+    return hevy.put(
+        f"/v1/pinned_notes/{note_id}",
+        {"pinned_note": {"content": content}},
+    )
+
+
+@mcp.tool()
+def delete_pinned_note(note_id: str) -> dict:
+    """Delete a pinned note."""
+    return hevy.delete(f"/v1/pinned_notes/{note_id}")
+
+
 # === Body Measurements ===
 
 

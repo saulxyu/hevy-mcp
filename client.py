@@ -37,3 +37,9 @@ def put(path: str, body: dict) -> dict:
     r = _get_client().put(path, json=body)
     r.raise_for_status()
     return r.json()
+
+
+def delete(path: str) -> dict:
+    r = _get_client().delete(path)
+    r.raise_for_status()
+    return r.json() if r.content else {}

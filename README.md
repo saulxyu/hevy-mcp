@@ -38,7 +38,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 ## Tools
 
-22 tools covering the full Hevy API:
+26 tools covering the full Hevy API:
 
 | Resource | Tools |
 | --- | --- |
@@ -47,6 +47,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 | Exercise Templates | list, get, create |
 | Routine Folders | list, get, create |
 | Exercise History | get |
+| Pinned Notes | list, create, update, delete |
 | Body Measurements | list, get, create, update |
 | Users | get info |
 
