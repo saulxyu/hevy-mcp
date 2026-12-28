@@ -7,29 +7,54 @@ from models import RoutineExercise, WorkoutExercise
 
 mcp = FastMCP("Hevy")
 
+READ_ONLY = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
+CREATE = {
+    "readOnlyHint": False,
+    "destructiveHint": False,
+    "idempotentHint": False,
+    "openWorldHint": False,
+}
+IDEMPOTENT_WRITE = {
+    "readOnlyHint": False,
+    "destructiveHint": False,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
+DESTRUCTIVE_IDEMPOTENT = {
+    "readOnlyHint": False,
+    "destructiveHint": True,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
+
 
 # === Workouts ===
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_workouts(page: int = 1, page_size: int = 5) -> dict:
     """Get a paginated list of workouts."""
     return hevy.get("/v1/workouts", page=page, pageSize=page_size)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_workout_count() -> dict:
     """Get the total number of workouts on the account."""
     return hevy.get("/v1/workouts/count")
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_workout(workout_id: str) -> dict:
     """Get a single workout's complete details by ID."""
     return hevy.get(f"/v1/workouts/{workout_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_workout_events(
     since: str,
     page: int = 1,
@@ -42,7 +67,7 @@ def get_workout_events(
     return hevy.get("/v1/workouts/events", page=page, pageSize=page_size, since=since)
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 def create_workout(
     title: str,
     start_time: str,
@@ -70,7 +95,7 @@ def create_workout(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
 def update_workout(
     workout_id: str,
     title: str,
@@ -104,7 +129,7 @@ def update_workout(
 # === Users ===
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_user_info() -> dict:
     """Get the authenticated user's info (id, name, profile URL)."""
     return hevy.get("/v1/user/info")
@@ -113,19 +138,19 @@ def get_user_info() -> dict:
 # === Routines ===
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_routines(page: int = 1, page_size: int = 5) -> dict:
     """Get a paginated list of routines."""
     return hevy.get("/v1/routines", page=page, pageSize=page_size)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_routine(routine_id: str) -> dict:
     """Get a routine by its ID."""
     return hevy.get(f"/v1/routines/{routine_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 def create_routine(
     title: str,
     exercises: list[RoutineExercise] | None = None,
@@ -149,7 +174,7 @@ def create_routine(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
 def update_routine(
     routine_id: str,
     title: str,
@@ -184,19 +209,19 @@ def update_routine(
 # === Exercise Templates ===
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_exercise_templates(page: int = 1, page_size: int = 5) -> dict:
     """Get a paginated list of exercise templates available on the account."""
     return hevy.get("/v1/exercise_templates", page=page, pageSize=page_size)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_exercise_template(exercise_template_id: str) -> dict:
     """Get a single exercise template by ID."""
     return hevy.get(f"/v1/exercise_templates/{exercise_template_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 def create_exercise_template(
     title: str,
     exercise_type: Literal[
@@ -262,19 +287,19 @@ def create_exercise_template(
 # === Routine Folders ===
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_routine_folders(page: int = 1, page_size: int = 5) -> dict:
     """Get a paginated list of routine folders."""
     return hevy.get("/v1/routine_folders", page=page, pageSize=page_size)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_routine_folder(folder_id: str) -> dict:
     """Get a single routine folder by ID."""
     return hevy.get(f"/v1/routine_folders/{folder_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations={**CREATE, "destructiveHint": True})
 def create_routine_folder(title: str) -> dict:
     """Create a new routine folder at index 0; existing folders shift up."""
     return hevy.post("/v1/routine_folders", {"routine_folder": {"title": title}})
@@ -283,7 +308,7 @@ def create_routine_folder(title: str) -> dict:
 # === Exercise History ===
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_exercise_history(
     exercise_template_id: str,
     start_date: str | None = None,
@@ -303,7 +328,7 @@ def get_exercise_history(
 # === Pinned Notes ===
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_pinned_notes(
     page: int = 1,
     page_size: int = 100,
@@ -321,7 +346,7 @@ def list_pinned_notes(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 def create_pinned_note(exercise_template_id: str, content: str) -> dict:
     """Pin a note to an exercise template. Hevy shows it on that exercise in workouts, routines and the exercise details."""
     return hevy.post(
@@ -335,7 +360,7 @@ def create_pinned_note(exercise_template_id: str, content: str) -> dict:
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=IDEMPOTENT_WRITE)
 def update_pinned_note(note_id: str, content: str) -> dict:
     """Update the content of a pinned note."""
     return hevy.put(
@@ -344,7 +369,7 @@ def update_pinned_note(note_id: str, content: str) -> dict:
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
 def delete_pinned_note(note_id: str) -> dict:
     """Delete a pinned note."""
     return hevy.delete(f"/v1/pinned_notes/{note_id}")
@@ -353,19 +378,19 @@ def delete_pinned_note(note_id: str) -> dict:
 # === Body Measurements ===
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_body_measurements(page: int = 1, page_size: int = 5) -> dict:
     """Get a paginated list of body measurements."""
     return hevy.get("/v1/body_measurements", page=page, pageSize=page_size)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_body_measurement(date: str) -> dict:
     """Get a single body measurement by date (YYYY-MM-DD)."""
     return hevy.get(f"/v1/body_measurements/{date}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 def create_body_measurement(
     date: str,
     weight_kg: float | None = None,
@@ -415,7 +440,7 @@ def create_body_measurement(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
 def update_body_measurement(
     date: str,
     weight_kg: float | None = None,
