@@ -1,5 +1,8 @@
 import os
 import httpx
+from dotenv import load_dotenv
+
+load_dotenv()
 
 BASE_URL = "https://api.hevyapp.com"
 _client: httpx.Client | None = None
