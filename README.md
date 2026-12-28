@@ -38,7 +38,10 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 ## Tools
 
-26 tools covering the full Hevy API:
+26 tools covering the Hevy API. Two endpoints are deliberately omitted — image uploads are not exposed:
+
+- `POST /v1/workouts/{workoutId}/images` (workout image upload)
+- `PUT /v1/body_measurements/{date}/image` (progress picture upload)
 
 | Resource | Tools |
 | --- | --- |
