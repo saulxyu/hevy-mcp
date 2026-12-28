@@ -1,10 +1,10 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding agents when working with code in this repository.
 
 ## What this is
 
-A Python MCP server that wraps the [Hevy workout tracking API](https://api.hevyapp.com/docs/) using the [FastMCP](https://github.com/jlowin/fastmcp) framework. It runs over stdio for use with Claude Desktop.
+A Python MCP server that wraps the [Hevy workout tracking API](https://api.hevyapp.com/docs/) using the [FastMCP](https://github.com/jlowin/fastmcp) framework. It runs over stdio for use with MCP clients such as Claude Desktop.
 
 ## Setup
 
@@ -25,9 +25,9 @@ uv run python server.py
 uv run hevy-mcp
 ```
 
-## Claude Desktop config
+## MCP client config
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+Add to your MCP client's configuration. For Claude Desktop on macOS, the file is `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 ```json
 {
@@ -74,3 +74,7 @@ models.py    — Pydantic models for nested request bodies (sets/exercises)
 - `PUT /v1/body_measurements/{date}` overwrites all fields — omitted fields become null
 - `POST /v1/body_measurements` returns 409 if an entry already exists for that date
 - Set `rpe` values are constrained to: 6, 7, 7.5, 8, 8.5, 9, 9.5, 10
+
+## Commit messages
+
+Write commit messages as a single one-sentence summary of the change.
